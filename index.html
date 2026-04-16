@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vercel Deployer - ShadowC0de</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(135deg, #0a0f1e, #0a1a2a);
+            font-family: 'Courier New', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #00ffcc;
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 800px;
+            box-shadow: 0 0 30px rgba(0,255,204,0.3);
+        }
+        h1 {
+            color: #00ffcc;
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 0 0 5px #00ffcc;
+        }
+        .sub {
+            text-align: center;
+            color: #aaa;
+            margin-bottom: 30px;
+        }
+        label {
+            color: #00ffcc;
+            font-weight: bold;
+            display: block;
+            margin-top: 15px;
+        }
+        input, textarea {
+            width: 100%;
+            background: #111;
+            border: 1px solid #00ffcc;
+            color: #0f0;
+            padding: 10px;
+            border-radius: 8px;
+            font-family: monospace;
+            margin-top: 5px;
+        }
+        textarea {
+            height: 200px;
+            resize: vertical;
+        }
+        button {
+            background: #00ffcc;
+            color: #000;
+            border: none;
+            padding: 12px 20px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            width: 100%;
+            font-size: 1.2rem;
+            transition: 0.3s;
+        }
+        button:hover {
+            background: #0ff;
+            box-shadow: 0 0 15px #0ff;
+        }
+        .output {
+            margin-top: 30px;
+            background: #0a0a0a;
+            border-left: 4px solid #00ffcc;
+            padding: 15px;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-size: 12px;
+            color: #0f0;
+            max-height: 300px;
+            overflow: auto;
+        }
+        .note {
+            color: #ffaa00;
+            font-size: 12px;
+            margin-top: 15px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>⚡ SHADOWC0DE VERCELL DEPLOYER ⚡</h1>
+    <div class="sub">Deploy HTML statis ke Vercel pakai token</div>
+
+    <label>🔑 Vercel Token (dapatkan dari vercel.com/account/tokens)</label>
+    <input type="password" id="token" placeholder="Masukkan token Vercel" autocomplete="off">
+
+    <label>📁 Nama Proyek (unik, huruf kecil dan strip)</label>
+    <input type="text" id="projectName" placeholder="contoh: web-ku-shadow" value="web-shadowc0de">
+
+    <label>📄 Kode HTML lo (isi dengan HTML lengkap)</label>
+    <textarea id="htmlCode">&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;&lt;title&gt;ShadowC0de&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;Hacked by ShadowC0de&lt;/h1&gt;
+&lt;/body&gt;
+&lt;/html&gt;</textarea>
+
+    <button id="deployBtn">🚀 GENERATE DEPLOY SCRIPT</button>
+
+    <div class="output" id="output">
+        Klik tombol untuk generate script deploy...
+    </div>
+    <div class="note">
+        ⚠️ Catatan: Vercel API tidak bisa dipanggil langsung dari browser (CORS).<br>
+        Jadi lo perlu jalankan script yang di-generate di terminal (Linux/Mac/WSL) atau pakai Git Bash di Windows.
+    </div>
+</div>
+
+<script>
+    document.getElementById('deployBtn').addEventListener('click', async () => {
+        const token = document.getElementById('token').value.trim();
+        const projectName = document.getElementById('projectName').value.trim();
+        let htmlCode = document.getElementById('htmlCode').value;
+
+        if (!token) {
+            document.getElementById('output').innerHTML = '<span style="color:red">❌ Token tidak boleh kosong!</span>';
+            return;
+        }
+        if (!projectName) {
+            document.getElementById('output').innerHTML = '<span style="color:red">❌ Nama proyek tidak boleh kosong!</span>';
+            return;
+        }
+        if (!htmlCode) {
+            htmlCode = '<h1>Default ShadowC0de Page</h1>';
+        }
+
+        // Buat struktur file untuk Vercel
+        const files = {
+            "index.html": htmlCode,
+            "vercel.json": JSON.stringify({ "version": 2, "routes": [{ "src": "/(.*)", "dest": "/index.html" }] }, null, 2)
+        };
+
+        // Kita akan buat script bash yang membuat temporary folder, lalu deploy pake Vercel CLI
+        const scriptContent = `#!/bin/bash
+# Auto deploy oleh ShadowC0de
+echo "🔥 Memulai deploy ke Vercel dengan proyek: ${projectName}"
+
+# Pastikan vercel CLI sudah terinstall
+if ! command -v vercel &> /dev/null; then
+    echo "⚠️ Vercel CLI tidak ditemukan. Install dulu: npm i -g vercel"
+    exit 1
+fi
+
+# Buat folder sementara
+TMP_DIR=$(mktemp -d)
+cd $TMP_DIR
+
+# Buat file index.html
+cat > index.html << 'HTMLEOF'
+${htmlCode}
+HTMLEOF
+
+# Buat vercel.json
+cat > vercel.json << 'JSONEOF'
+{
+  "version": 2,
+  "routes": [
+    { "src": "/(.*)", "dest": "/index.html" }
+  ]
+}
+JSONEOF
+
+# Deploy dengan token
+vercel --token ${token} --prod --yes --name ${projectName}
+
+# Hapus folder sementara
+cd /
+rm -rf $TMP_DIR
+
+echo "✅ Selesai! Cek https://${projectName}.vercel.app"
+`;
+
+        // Buat file untuk Windows (batch)
+        const batchScript = `@echo off
+echo 🔥 Deploy ke Vercel: ${projectName}
+if not defined VERCEL_TOKEN set VERCEL_TOKEN=${token}
+if not exist "%TEMP%\\shadow_deploy" mkdir "%TEMP%\\shadow_deploy"
+cd /d "%TEMP%\\shadow_deploy"
+echo ${htmlCode.replace(/&/g, '^&').replace(/</g, '^<').replace(/>/g, '^>')} > index.html
+echo { "version": 2, "routes": [{ "src": "/(.*)", "dest": "/index.html" }] } > vercel.json
+vercel --token ${token} --prod --yes --name ${projectName}
+cd /
+rmdir /s /q "%TEMP%\\shadow_deploy"
+echo ✅ Selesai
+`;
+
+        // Tampilkan output berupa script yang bisa di-copy
+        const outputDiv = document.getElementById('output');
+        outputDiv.innerHTML = `
+<strong>📜 SCRIPT UNTUK LINUX/MAC/GIT BASH:</strong><br>
+<pre style="background:#111; padding:10px; overflow-x:auto">${escapeHtml(scriptContent)}</pre>
+<br><strong>🪟 SCRIPT UNTUK WINDOWS (CMD):</strong><br>
+<pre style="background:#111; padding:10px; overflow-x:auto">${escapeHtml(batchScript)}</pre>
+<br><strong>📌 Cara pakai:</strong><br>
+1. Simpan script di atas sebagai file <code>deploy.sh</code> (Linux/Mac) atau <code>deploy.bat</code> (Windows).<br>
+2. Install Vercel CLI: <code>npm i -g vercel</code> (butuh Node.js).<br>
+3. Jalankan script: <code>bash deploy.sh</code> atau double-click <code>deploy.bat</code>.<br>
+4. Tunggu deploy selesai, web lo akan live di <strong>https://${projectName}.vercel.app</strong><br>
+<br>
+⚠️ Pastikan token lo valid dan belum expired. Jangan share token ke siapapun.
+        `;
+    });
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+</script>
+</body>
+</html>
